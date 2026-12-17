@@ -210,7 +210,7 @@ const EXPERIENCE: Job[] = [
     role: "Graduate Engineer",
     org: "Indian Highways Management Company Ltd. (IHMCL)",
     dates: "2016 – 2018",
-    intro: "",
+    intro: "Nodal officer for the FASTag electronic toll rollout on national highways, overseeing implementation at 150+ of about 500 toll plazas.",
     points: [],
   },
   {
