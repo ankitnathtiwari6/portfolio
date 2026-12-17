@@ -273,12 +273,13 @@ export const Home = () => {
             <a href={LINKEDIN} className="px-5 py-2.5 border border-ink/20 rounded hover:border-ink">LinkedIn</a>
             <a href={GITHUB} className="px-5 py-2.5 border border-ink/20 rounded hover:border-ink">GitHub</a>
           </div>
-          <dl className="mt-14 grid grid-cols-2 sm:grid-cols-4 gap-y-6 gap-x-8">
+          <dl className="mt-14 grid grid-cols-2 sm:grid-cols-5 gap-y-6 gap-x-8">
             {[
               ["7+ years", "in software"],
               ["98%", "top-10 precision, Agentic Search"],
-              ["Millions", "of résumés processed"],
-              ["100", "concurrent voice interviews"],
+              ["1M+", "résumés processed"],
+              ["10,000+", "AI interviews conducted"],
+              ["100+", "concurrent voice interviews"],
             ].map(([v, l]) => (
               <div key={l}>
                 <dt className="font-serif text-2xl">{v}</dt>
