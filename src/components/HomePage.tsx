@@ -74,7 +74,7 @@ const PROJECTS: Project[] = [
     kicker: "Agent · Evals · Governance",
     title: "Shortlist quality agent",
     summary:
-      "Recruiters were sometimes sending weak candidates to clients. Every candidate moved toward a client now gets an explainable AI quality score, and a weak score needs a written reason before the move goes through.",
+      "Built a quality check that gives recruiters evidence before a candidate goes to a client. Each candidate gets an explainable score, and a low score asks for a written reason before the move goes through.",
     points: [
       "Builds a rubric for each requisition from the Agentic Search scorecard and client context, including past client rejections from the account notes. The model rates each row 0–5 against written anchors and must quote the CV word for word; code computes the 0–100 total and applies caps when a key requirement is missing.",
       "Calibrated on 447 candidates that recruiters had already sent to clients, 186 of whom the client picked. Client picks barely separated on CV evidence (AUC 0.57), and on all 30 cards where the score contradicted the client's choice, a larger reviewer model sided with the score. So client selection was dropped as the label, and score bands were set on the model's own scale instead of a fixed line that would have flagged 93% of cards.",
@@ -277,8 +277,8 @@ export const Home = () => {
             {[
               ["7+ years", "in software"],
               ["98%", "top-10 precision, Agentic Search"],
-              ["1M+", "résumés processed"],
-              ["10,000+", "AI interviews conducted"],
+              ["1M+", "résumés processed across Wing and Pesto"],
+              ["10,000+", "AI interviews conducted across Wing and Pesto"],
               ["100+", "concurrent voice interviews"],
             ].map(([v, l]) => (
               <div key={l}>
