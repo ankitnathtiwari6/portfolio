@@ -1,390 +1,359 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Link } from "react-router-dom";
+import React, { useEffect } from "react";
+import { useLocation } from "react-router-dom";
 
-/* ── Neural-network canvas ── */
-const NeuralCanvas: React.FC = () => {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-  const mouseRef = useRef({ x: -999, y: -999 });
+const RESUME = `${process.env.PUBLIC_URL}/resume.pdf`;
+const EMAIL = "ankitnathtiwari@gmail.com";
+const LINKEDIN = "https://www.linkedin.com/in/ankit-nath-tiwari-6b86a510b/";
+const GITHUB = "https://github.com/ankitnathtiwari6";
 
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext("2d")!;
-
-    const resize = () => {
-      canvas.width = canvas.offsetWidth;
-      canvas.height = canvas.offsetHeight;
-    };
-    resize();
-    window.addEventListener("resize", resize);
-
-    const onMouse = (e: MouseEvent) => {
-      const r = canvas.getBoundingClientRect();
-      mouseRef.current = { x: e.clientX - r.left, y: e.clientY - r.top };
-    };
-    canvas.addEventListener("mousemove", onMouse);
-
-    const count = window.innerWidth < 768 ? 35 : 70;
-    interface P {
-      x: number;
-      y: number;
-      vx: number;
-      vy: number;
-      r: number;
-      hue: number;
-    }
-    const pts: P[] = Array.from({ length: count }, () => ({
-      x: Math.random() * canvas.width,
-      y: Math.random() * canvas.height,
-      vx: (Math.random() - 0.5) * 0.5,
-      vy: (Math.random() - 0.5) * 0.5,
-      r: Math.random() * 1.8 + 0.8,
-      hue: Math.random() > 0.7 ? 270 : 185,
-    }));
-
-    let raf: number;
-    const draw = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      const m = mouseRef.current;
-
-      pts.forEach((p) => {
-        const dx = p.x - m.x,
-          dy = p.y - m.y;
-        const d = Math.sqrt(dx * dx + dy * dy);
-        if (d < 90) {
-          p.vx += (dx / d) * 0.03;
-          p.vy += (dy / d) * 0.03;
-        }
-        const spd = Math.sqrt(p.vx * p.vx + p.vy * p.vy);
-        if (spd > 1.2) {
-          p.vx = (p.vx / spd) * 1.2;
-          p.vy = (p.vy / spd) * 1.2;
-        }
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
-        ctx.fillStyle =
-          p.hue === 185 ? "rgba(0,245,255,0.85)" : "rgba(168,85,247,0.85)";
-        ctx.shadowBlur = 8;
-        ctx.shadowColor = p.hue === 185 ? "#00f5ff" : "#a855f7";
-        ctx.fill();
-        ctx.shadowBlur = 0;
-      });
-
-      const MAX = 140;
-      for (let i = 0; i < pts.length; i++) {
-        for (let j = i + 1; j < pts.length; j++) {
-          const dx = pts[i].x - pts[j].x,
-            dy = pts[i].y - pts[j].y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < MAX) {
-            const a = (1 - dist / MAX) * 0.45;
-            ctx.beginPath();
-            ctx.moveTo(pts[i].x, pts[i].y);
-            ctx.lineTo(pts[j].x, pts[j].y);
-            ctx.strokeStyle = `rgba(0,245,255,${a})`;
-            ctx.lineWidth = 0.6;
-            ctx.stroke();
-          }
-        }
-      }
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-
-    return () => {
-      cancelAnimationFrame(raf);
-      window.removeEventListener("resize", resize);
-      canvas.removeEventListener("mousemove", onMouse);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className="absolute inset-0 w-full h-full" />;
+// Old multi-page routes map onto sections of the single page.
+const ROUTE_TO_SECTION: Record<string, string> = {
+  about: "top",
+  experience: "experience",
+  skills: "skills",
+  education: "experience",
+  contact: "contact",
 };
 
-/* ── Typewriter hook ── */
-const ROLES = [
-  "Full Stack AI Engineer",
-  "Voice AI Builder",
-  "Full Stack Developer",
-  "LLM Pipeline Architect",
+const NAV = [
+  ["Work", "work"],
+  ["Approach", "approach"],
+  ["Experience", "experience"],
+  ["Skills", "skills"],
+  ["Contact", "contact"],
 ];
-const useTypewriter = () => {
-  const [text, setText] = useState("");
-  const [idx, setIdx] = useState(0);
-  const [deleting, setDeleting] = useState(false);
-  const [paused, setPaused] = useState(false);
 
-  useEffect(() => {
-    if (paused) {
-      const t = setTimeout(() => {
-        setPaused(false);
-        setDeleting(true);
-      }, 2000);
-      return () => clearTimeout(t);
-    }
-    const word = ROLES[idx];
-    const t = setTimeout(
-      () => {
-        if (!deleting) {
-          if (text === word) {
-            setPaused(true);
-            return;
-          }
-          setText(word.slice(0, text.length + 1));
-        } else {
-          if (text === "") {
-            setDeleting(false);
-            setIdx((i) => (i + 1) % ROLES.length);
-            return;
-          }
-          setText(word.slice(0, text.length - 1));
-        }
-      },
-      deleting ? 45 : 90,
-    );
-    return () => clearTimeout(t);
-  }, [text, deleting, idx, paused]);
-
-  return text;
+type Metric = { value: string; label: string };
+type Project = {
+  kicker: string;
+  title: string;
+  summary: string;
+  points: string[];
+  metrics?: Metric[];
+  stack: string;
 };
 
-/* ── Home component ── */
-export const Home: React.FC = () => {
-  const role = useTypewriter();
-  const [visible, setVisible] = useState(false);
+const PROJECTS: Project[] = [
+  {
+    kicker: "Agent · Retrieval",
+    title: "Agentic Search for recruiters",
+    summary:
+      "A search agent over hundreds of thousands of résumés, now used by most of the talent acquisition team at Wing Assistant.",
+    points: [
+      "An LLM planner turns a brief or job requisition into an editable scorecard. It emits typed JSON and never writes database queries itself.",
+      "Code applies must-have rules as hard filters across keyword (BM25) and vector search; an optional LLM judge reads the top CVs and quotes the evidence for each one.",
+      "A chat agent refines the search one action per turn, with every result saved as a version the recruiter can restore. Scripted 15-turn conversations that check state after each turn caught the model claiming changes it never made.",
+    ],
+    metrics: [
+      { value: "98%", label: "good results in top 10" },
+      { value: "92%", label: "Boolean search baseline" },
+      { value: "60%", label: "vector-only baseline" },
+      { value: "$0.003", label: "per search, without judge" },
+    ],
+    stack: "OpenAI · MongoDB Atlas Search · Pinecone · TypeScript · React",
+  },
+  {
+    kicker: "Evals · Research",
+    title: "Finding where the search was actually weak",
+    summary:
+      "Hand-labelled eval sets and a blind LLM grader, used to test each part of the system against baselines on our own data.",
+    points: [
+      "Measured the ranking against the grader and showed the code-based score was the weak point: rank correlation only 0.26–0.64.",
+      "Having the LLM read the whole CV for a wider pool raised good candidates in the top 25 from 14.6 to 21, at about $0.08 per requisition.",
+      "Rebuilt free-text search to follow a recruiter's Boolean logic from a written spec with acceptance tests: spec-matching top results went from 7 of 20 to 300 of 300, and it passed all 95 checked searches in a 103-search production eval.",
+    ],
+    metrics: [
+      { value: "0.26–0.64", label: "rank correlation of code score" },
+      { value: "14.6 → 21", label: "good candidates in top 25" },
+      { value: "300 / 300", label: "results meeting the spec" },
+    ],
+    stack: "Blind LLM grading · precision@k · recall@k · rank correlation",
+  },
+  {
+    kicker: "Benchmarks · Open-weight models",
+    title: "Model and embedding comparisons on production data",
+    summary:
+      "Choosing models on accuracy, cost and latency measured on our own requisitions, not on leaderboards.",
+    points: [
+      "Tested open-weight LLMs (GLM, DeepSeek, Gemma) against the production model and kept the current one: the only much cheaper option was 3–5x slower.",
+      "An open-weight embedding model (Qwen3) beat the production embedding by 4.2 points of recall@100 across more than a hundred requisitions, at about one-thirteenth of the cost.",
+    ],
+    metrics: [
+      { value: "+4.2 pts", label: "recall@100, open embedding" },
+      { value: "~1/13", label: "of the embedding cost" },
+    ],
+    stack: "GLM · DeepSeek · Gemma · Qwen3 embeddings · OpenAI",
+  },
+  {
+    kicker: "Voice AI · Scaling",
+    title: "Live voice-to-voice AI interviewer",
+    summary:
+      "An interviewer that adapts its follow-up questions to each answer, built on a Python LiveKit agent, a Node API and a React client, with a sub-500 ms latency target.",
+    points: [
+      "Sized for 1,500+ invites and 400–500 interviews a day, about 40 running at once at peak.",
+      "Moved from a single Docker server to Kubernetes: one process per interview, memory caps, autoscaling on worker load and graceful shutdown. Load-tested at 40 concurrent interviews.",
+      "Interview answers and pay are pulled from hundreds of transcripts into profiles by an LLM; an audit caught lakhs and local currency read as USD, fixed with prompt changes and sanity caps.",
+    ],
+    metrics: [
+      { value: "40", label: "concurrent interviews, load-tested" },
+      { value: "<500 ms", label: "voice latency target" },
+    ],
+    stack: "LiveKit Agents · WebRTC · Deepgram · Python · Node.js · Kubernetes",
+  },
+  {
+    kicker: "Reliability",
+    title: "Production failures, traced to the source",
+    summary:
+      "Most production problems in AI systems are not the model. These were found by following the evidence across model, framework, data, media and infrastructure.",
+    points: [
+      "Infrastructure: OOM kills came from a scraper whose page reads created a room, and an idle ~140 MB agent, on every request. Room creation moved to the moment a candidate joins.",
+      "Model and framework: the interviewer cut off 37% of its own questions because end-of-turn logic interrupted it while the candidate's last words were still processing. Questions are now non-interruptible.",
+      "Delivery: retakes got no interviewer because a dead room was left behind; fixed cleanup and the join path, and a retake now gets an agent in about a second.",
+      "Media: video uploads failed for nearly every Safari, iPhone and Firefox user; nginx logs split by browser showed WebM files with no duration. Recordings that took 14–41 s to start now start in 3–6 s.",
+      "Data: a scheduled sync overwrote newer webhook data with an hours-old snapshot. Measured whether webhooks alone could replace it (they could not), added source-of-truth rules and regenerated the affected AI summaries.",
+    ],
+    metrics: [
+      { value: "37%", label: "questions cut off, before the fix" },
+      { value: "14–41 s → 3–6 s", label: "recording start time" },
+    ],
+    stack: "nginx log analysis · Node.js profiling · LiveKit · Kubernetes",
+  },
+  {
+    kicker: "Client delivery",
+    title: "Voice agents for client businesses",
+    summary:
+      "Working directly with each client, from understanding their call workflow to go-live and fixes after launch: appointment booking, builders and customer support.",
+    points: [
+      "Outbound AI voice counsellor for an MBBS-abroad admissions firm that calls and follows up with prospects.",
+      "Service-desk agent that answers support calls, looks up the caller's records and books service slots. Added guards after the model chained tool calls and picked slots before the caller did.",
+      "End-to-end tests where a simulated caller speaks through real speech-to-text and text-to-speech; call evals for language match, tool-call timing, background-voice cancellation, slot negotiation and booking confirmation.",
+    ],
+    stack: "LiveKit · Twilio · Deepgram · LLM tool calling · Python",
+  },
+];
+
+const APPROACH = [
+  {
+    title: "Governance and guardrails",
+    body: "Models propose, code decides. Plans come back as typed JSON, hard rules are enforced in code, tool calls are guarded, outputs get sanity caps, and LLM spend has cost limits. When two data sources disagree, there is a written rule for which one wins.",
+  },
+  {
+    title: "Evals before opinions",
+    body: "Hand-labelled sets, blind LLM grading and baselines come first. Changes ship when the numbers support them, and negative results count: a cheaper model that is 3–5x slower stays on the shelf.",
+  },
+  {
+    title: "Observability and debugging",
+    body: "Production is the test that matters. Log analysis split by client and browser, event-loop and memory profiling, per-request cost tracking, and checking every fix against production data after it ships.",
+  },
+  {
+    title: "Scaling for real load",
+    body: "Size the system from the traffic plan, isolate each session in its own process, cap memory, autoscale on worker load, shut down gracefully, and load-test at peak concurrency before launch.",
+  },
+];
+
+const EXPERIENCE = [
+  {
+    role: "Software Engineer",
+    org: "Wing Assistant (M32 Labs)",
+    dates: "Mar 2025 – Present",
+    body: "Own the AI features of the recruiting platform the talent acquisition team uses every day: the recruiter search agent, the AI voice interviewer and the data pipelines behind them. Work directly with recruiters, the chief of staff and client success, shipping in small PRs through CI and review.",
+  },
+  {
+    role: "Client voice agent projects",
+    org: "",
+    dates: "Alongside",
+    body: "Voice agents taken from discovery to go-live for client businesses: admissions outreach, appointment booking and customer support.",
+  },
+  {
+    role: "Full Stack Developer",
+    org: "Pesto Tech",
+    dates: "Feb 2022 – Nov 2024",
+    body: "Built a spoken AI interview (Deepgram and Whisper, end-of-speech detection, LLM-chosen questions, GPT-4o scoring), an AI recruiter for hiring partners that cut time-to-hire by over 50%, and LLM résumé parsing that cut onboarding time by 80%.",
+  },
+  {
+    role: "Earlier",
+    org: "",
+    dates: "2015 – 2021",
+    body: "Software Engineer at Indus OS (acquired by PhonePe), Full Stack Developer at Newsbird, and engineering roles in highways and GIS. B.Tech, NIT Patna.",
+  },
+];
+
+const SKILLS: [string, string][] = [
+  ["Agents and LLMs", "Tool calling, planner and judge agents, chat agents, MCP servers, RAG, structured outputs, prompt caching, OpenAI API, open-weight models (GLM, DeepSeek, Gemma, Qwen3 embeddings)"],
+  ["Evals", "Hand-labelled eval sets, blind LLM grading, baselines, precision@k, recall@k, rank correlation, model and embedding benchmarks, multi-turn agent tests, simulated-caller tests"],
+  ["Retrieval", "Hybrid retrieval (BM25 + vector), metadata pre-filtering, LLM reranking with quoted evidence, MongoDB Atlas Search, Pinecone"],
+  ["LLMs in production", "Rate limits, retries and timeouts, context-length limits, streaming, token cost tracking and cost limits, concurrency guards"],
+  ["Voice and real-time", "LiveKit Agents (Python and Node), WebRTC, Twilio, Deepgram STT and TTS, turn detection, interruption handling"],
+  ["Infrastructure", "Kubernetes, Docker, AWS, GCP, GitHub Actions, nginx, PostgreSQL, MongoDB"],
+  ["Languages", "Python, TypeScript, JavaScript, Node.js, React, GraphQL"],
+];
+
+export const Home = () => {
+  const { pathname } = useLocation();
 
   useEffect(() => {
-    const t = setTimeout(() => setVisible(true), 100);
-    return () => clearTimeout(t);
-  }, []);
-
-  const stats = [
-    { value: "6+", label: "Years Exp" },
-    { value: "1000s", label: "AI Interviews/day" },
-    { value: "10+", label: "AI Products" },
-    { value: "<400ms", label: "Voice Agent Latency" },
-  ];
-
-  const techBadges = [
-    "React",
-    "Node.js",
-    "TypeScript",
-    "OpenAI",
-    "LiveKit",
-    "Pinecone",
-    "LangChain",
-    "WebRTC",
-  ];
+    const seg = pathname.replace(/^\/+|\/+$/g, "").split("/")[0];
+    if (seg === "resume") {
+      window.location.replace(RESUME);
+      return;
+    }
+    const id = ROUTE_TO_SECTION[seg];
+    if (id) document.getElementById(id)?.scrollIntoView();
+  }, [pathname]);
 
   return (
-    <div className="relative min-h-screen flex items-center overflow-hidden -m-8 lg:-m-12 px-8 lg:px-12">
-      <NeuralCanvas />
-
-      <div className="absolute top-1/4 right-1/4 w-72 h-72 bg-cyan-500/5 rounded-full blur-3xl pointer-events-none" />
-      <div className="absolute bottom-1/4 left-1/4 w-64 h-64 bg-purple-500/5 rounded-full blur-3xl pointer-events-none animate-float-delay" />
-
-      <div className="relative z-10 w-full max-w-5xl mx-auto py-16">
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-16 items-center">
-          {/* Left */}
-          <div
-            className={`space-y-8 transition-all duration-1000 ${visible ? "opacity-100 translate-y-0" : "opacity-0 translate-y-8"}`}
-          >
-            {/* Status badge */}
-            <div className="inline-flex items-center gap-2 px-3 py-1.5 rounded-full border border-green-500/30 bg-green-500/5">
-              <span className="w-2 h-2 bg-green-400 rounded-full animate-pulse" />
-              <span className="text-xs font-mono text-green-400 tracking-wider">
-                OPEN TO OPPORTUNITIES
-              </span>
-            </div>
-
-            <div>
-              <p className="text-slate-400 font-mono text-sm tracking-widest mb-2">
-                {"// Hello, I'm"}
-              </p>
-              <h1 className="text-5xl sm:text-6xl font-bold leading-tight mb-3">
-                <span className="gradient-text">Ankit Nath</span>
-                <br />
-                <span className="text-slate-100">Tiwari</span>
-              </h1>
-              <div className="flex items-center gap-3 h-10">
-                <span className="text-lg sm:text-xl text-slate-300 font-mono">
-                  <span className="text-cyan-400">&gt;</span>{" "}
-                  <span className="cursor-blink">{role}</span>
-                </span>
-              </div>
-            </div>
-
-            <p className="text-slate-400 leading-relaxed max-w-md">
-              Building end-to-end AI systems — from{" "}
-              <span className="text-cyan-400">voice interview agents</span>{" "}
-              running at sub-500ms latency, to{" "}
-              <span className="text-purple-400">LLM pipelines</span> that screen
-              thousands of candidates daily. 6 years shipping AI-powered
-              products at scale with React, Node.js, and OpenAI.
-            </p>
-
-            {/* Tech badges */}
-            <div className="flex flex-wrap gap-2">
-              {techBadges.map((t, i) => (
-                <span
-                  key={t}
-                  className="tech-tag text-xs font-mono px-3 py-1 rounded-full"
-                  style={{ animationDelay: `${i * 80}ms` }}
-                >
-                  {t}
-                </span>
-              ))}
-            </div>
-
-            {/* CTA */}
-            <div className="flex flex-wrap gap-3">
-              <Link
-                to="/experience"
-                className="btn-solid-neon px-7 py-3 rounded-lg font-semibold text-sm"
-              >
-                View My Work
-              </Link>
-              <Link
-                to="/resume"
-                className="btn-neon px-7 py-3 rounded-lg font-semibold text-sm"
-              >
-                View Resume
-              </Link>
-              <Link
-                to="/contact"
-                className="px-7 py-3 rounded-lg font-semibold text-sm border border-slate-700 text-slate-400 hover:text-slate-200 hover:border-slate-500 transition-all"
-              >
-                Contact
-              </Link>
-            </div>
-
-            {/* Stats */}
-            <div className="grid grid-cols-4 gap-4 pt-4 border-t border-slate-800">
-              {stats.map((s) => (
-                <div key={s.label} className="text-center">
-                  <div className="text-xl font-bold text-neon-cyan leading-tight">
-                    {s.value}
-                  </div>
-                  <div className="text-xs text-slate-500 mt-0.5 leading-tight">
-                    {s.label}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          {/* Right — AI recruiter system card */}
-          <div
-            className={`hidden lg:block transition-all duration-1000 delay-300 ${visible ? "opacity-100 translate-x-0" : "opacity-0 translate-x-8"}`}
-          >
-            <div className="relative">
-              <div className="glass rounded-2xl p-6 animate-float border-glow">
-                <div className="flex items-center gap-2 mb-4">
-                  <div className="w-3 h-3 rounded-full bg-red-500/80" />
-                  <div className="w-3 h-3 rounded-full bg-yellow-500/80" />
-                  <div className="w-3 h-3 rounded-full bg-green-500/80" />
-                  <span className="ml-2 text-xs font-mono text-slate-500">
-                    ai_recruiter.ts
-                  </span>
-                </div>
-                <div className="font-mono text-sm space-y-1.5">
-                  <p>
-                    <span className="text-purple-400">const</span>{" "}
-                    <span className="text-cyan-300">platform</span>{" "}
-                    <span className="text-slate-400">=</span>{" "}
-                    <span className="text-yellow-400">{"{"}</span>
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-green-400">name</span>
-                    <span className="text-slate-400">:</span>{" "}
-                    <span className="text-orange-300">"Wing AI Hiring"</span>
-                    <span className="text-slate-500">,</span>
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-green-400">stage</span>
-                    <span className="text-slate-400">:</span>{" "}
-                    <span className="text-orange-300">"production"</span>
-                    <span className="text-slate-500">,</span>
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-green-400">dailyResumes</span>
-                    <span className="text-slate-400">:</span>{" "}
-                    <span className="text-orange-300">"1000s"</span>
-                    <span className="text-slate-500">,</span>
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-green-400">pipeline</span>
-                    <span className="text-slate-400">:</span>{" "}
-                    <span className="text-yellow-400">[</span>
-                  </p>
-                  <p className="pl-8 text-orange-300 text-xs">
-                    "screen", "shortlist",
-                  </p>
-                  <p className="pl-8 text-orange-300 text-xs">
-                    "voice interview", "rank"
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-yellow-400">]</span>
-                    <span className="text-slate-500">,</span>
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-green-400">ats</span>
-                    <span className="text-slate-400">:</span>{" "}
-                    <span className="text-orange-300">"Lever"</span>
-                    <span className="text-slate-500">,</span>
-                  </p>
-                  <p className="pl-4">
-                    <span className="text-green-400">voiceLatency</span>
-                    <span className="text-slate-400">:</span>{" "}
-                    <span className="text-cyan-400">"&lt;400ms"</span>
-                  </p>
-                  <p>
-                    <span className="text-yellow-400">{"}"}</span>
-                  </p>
-                </div>
-              </div>
-
-              <div className="absolute top-1/2 left-1/2 w-full h-full -translate-x-1/2 -translate-y-1/2 pointer-events-none">
-                <div className="relative w-full h-full flex items-center justify-center">
-                  <div className="animate-float-delay absolute -top-4 -right-4">
-                    <div className="glass rounded-xl px-3 py-2 text-xs font-mono text-cyan-400 border border-cyan-500/30">
-                      <span className="text-slate-500">voice:</span> LiveKit +
-                    </div>
-                  </div>
-                  <div className="animate-float absolute -bottom-4 -left-4">
-                    <div className="glass rounded-xl px-3 py-2 text-xs font-mono text-purple-400 border border-purple-500/30">
-                      <span className="text-slate-500">search:</span> Pinecone
-                      RAG
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
+    <div className="min-h-screen bg-paper text-ink font-sans antialiased">
+      <header className="sticky top-0 z-10 bg-paper/90 backdrop-blur border-b border-rule">
+        <div className="max-w-4xl mx-auto px-6 h-14 flex items-center justify-between">
+          <a href="#top" className="font-serif text-lg">Ankit Nath Tiwari</a>
+          <nav className="hidden sm:flex gap-6 text-sm text-muted">
+            {NAV.map(([label, id]) => (
+              <a key={id} href={`#${id}`} className="hover:text-ink">{label}</a>
+            ))}
+            <a href={RESUME} className="text-accent hover:underline">Résumé</a>
+          </nav>
+          <a href={RESUME} className="sm:hidden text-sm text-accent">Résumé</a>
         </div>
-      </div>
+      </header>
 
-      <div className="absolute bottom-8 left-1/2 -translate-x-1/2 flex flex-col items-center gap-1 text-slate-600 animate-bounce">
-        <span className="text-xs font-mono">scroll</span>
-        <svg
-          className="w-4 h-4"
-          fill="none"
-          viewBox="0 0 24 24"
-          stroke="currentColor"
-        >
-          <path
-            strokeLinecap="round"
-            strokeLinejoin="round"
-            strokeWidth={2}
-            d="M19 14l-7 7m0 0l-7-7m7 7V3"
-          />
-        </svg>
-      </div>
+      <main className="max-w-4xl mx-auto px-6">
+        {/* Hero */}
+        <section id="top" className="pt-20 pb-16 sm:pt-28 sm:pb-20 border-b border-rule">
+          <p className="text-sm tracking-wide text-muted mb-5">Applied AI Engineer · New Delhi, India · open to relocation</p>
+          <h1 className="font-serif text-4xl sm:text-5xl leading-tight max-w-3xl">
+            I build AI agents and keep them working once real users depend on them.
+          </h1>
+          <p className="mt-6 text-lg text-muted leading-relaxed max-w-2xl">
+            Production agents, search, evals and voice AI. At Wing Assistant I own the AI recruiter and
+            the AI voice interviewer end to end: I work out the problem with the people who use them,
+            measure it with evals, ship the fix, and trace production failures to their source.
+          </p>
+          <div className="mt-9 flex flex-wrap gap-3 text-sm">
+            <a href={RESUME} className="px-5 py-2.5 bg-ink text-paper rounded hover:bg-black">Download résumé</a>
+            <a href={`mailto:${EMAIL}`} className="px-5 py-2.5 border border-ink/20 rounded hover:border-ink">Email</a>
+            <a href={LINKEDIN} className="px-5 py-2.5 border border-ink/20 rounded hover:border-ink">LinkedIn</a>
+            <a href={GITHUB} className="px-5 py-2.5 border border-ink/20 rounded hover:border-ink">GitHub</a>
+          </div>
+          <dl className="mt-14 grid grid-cols-2 sm:grid-cols-4 gap-y-6 gap-x-8">
+            {[
+              ["7+ years", "in software"],
+              ["98%", "top-10 precision, Agentic Search"],
+              ["~450k", "résumés searched"],
+              ["40", "concurrent voice interviews"],
+            ].map(([v, l]) => (
+              <div key={l}>
+                <dt className="font-serif text-2xl">{v}</dt>
+                <dd className="text-xs text-muted mt-1 leading-snug">{l}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Work */}
+        <section id="work" className="py-16 border-b border-rule scroll-mt-14">
+          <SectionTitle eyebrow="Selected work" title="Agents, evals and voice AI in production" />
+          <div className="mt-10 space-y-14">
+            {PROJECTS.map((p) => (
+              <article key={p.title} className="grid sm:grid-cols-[180px_1fr] gap-x-10 gap-y-3">
+                <p className="text-xs uppercase tracking-widest text-accent pt-1.5">{p.kicker}</p>
+                <div>
+                  <h3 className="font-serif text-2xl leading-snug">{p.title}</h3>
+                  <p className="mt-3 text-muted leading-relaxed">{p.summary}</p>
+                  <ul className="mt-4 space-y-2.5">
+                    {p.points.map((pt) => (
+                      <li key={pt} className="pl-4 relative leading-relaxed text-[15px] before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-1.5 before:h-px before:bg-ink/50">
+                        {pt}
+                      </li>
+                    ))}
+                  </ul>
+                  {p.metrics && (
+                    <dl className="mt-6 flex flex-wrap gap-x-10 gap-y-4 border-t border-rule pt-5">
+                      {p.metrics.map((m) => (
+                        <div key={m.label}>
+                          <dt className="font-serif text-xl">{m.value}</dt>
+                          <dd className="text-xs text-muted mt-0.5">{m.label}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                  )}
+                  <p className="mt-5 text-xs text-muted">{p.stack}</p>
+                </div>
+              </article>
+            ))}
+          </div>
+        </section>
+
+        {/* Approach */}
+        <section id="approach" className="py-16 border-b border-rule scroll-mt-14">
+          <SectionTitle eyebrow="Approach" title="How I build agents for production" />
+          <div className="mt-10 grid sm:grid-cols-2 gap-x-12 gap-y-10">
+            {APPROACH.map((a, i) => (
+              <div key={a.title}>
+                <p className="font-serif text-accent">0{i + 1}</p>
+                <h3 className="font-serif text-xl mt-1">{a.title}</h3>
+                <p className="mt-2 text-muted leading-relaxed text-[15px]">{a.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Experience */}
+        <section id="experience" className="py-16 border-b border-rule scroll-mt-14">
+          <SectionTitle eyebrow="Experience" title="Where I've done it" />
+          <div className="mt-10 divide-y divide-rule">
+            {EXPERIENCE.map((e) => (
+              <div key={e.role + e.org} className="py-6 first:pt-0 grid sm:grid-cols-[180px_1fr] gap-x-10 gap-y-1">
+                <p className="text-sm text-muted pt-1">{e.dates}</p>
+                <div>
+                  <h3 className="font-serif text-xl">
+                    {e.role}
+                    {e.org && <span className="text-muted">, {e.org}</span>}
+                  </h3>
+                  <p className="mt-2 text-muted leading-relaxed text-[15px]">{e.body}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        {/* Skills */}
+        <section id="skills" className="py-16 border-b border-rule scroll-mt-14">
+          <SectionTitle eyebrow="Skills" title="Toolkit" />
+          <dl className="mt-10 divide-y divide-rule">
+            {SKILLS.map(([k, v]) => (
+              <div key={k} className="py-4 grid sm:grid-cols-[180px_1fr] gap-x-10 gap-y-1">
+                <dt className="text-sm font-medium">{k}</dt>
+                <dd className="text-muted text-[15px] leading-relaxed">{v}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+
+        {/* Contact */}
+        <section id="contact" className="py-20 scroll-mt-14">
+          <SectionTitle eyebrow="Contact" title="Let's talk" />
+          <p className="mt-5 text-muted leading-relaxed max-w-xl">
+            Open to applied AI, AI search and forward deployed roles, remote or on site.
+            The fastest way to reach me is email.
+          </p>
+          <div className="mt-8 space-y-2 text-[15px]">
+            <p><a className="text-accent hover:underline" href={`mailto:${EMAIL}`}>{EMAIL}</a></p>
+            <p><a className="text-accent hover:underline" href={LINKEDIN}>linkedin.com/in/ankit-nath-tiwari-6b86a510b</a></p>
+            <p><a className="text-accent hover:underline" href={GITHUB}>github.com/ankitnathtiwari6</a></p>
+          </div>
+        </section>
+      </main>
+
+      <footer className="border-t border-rule">
+        <div className="max-w-4xl mx-auto px-6 py-8 text-xs text-muted">© {new Date().getFullYear()} Ankit Nath Tiwari</div>
+      </footer>
     </div>
   );
 };
+
+const SectionTitle = ({ eyebrow, title }: { eyebrow: string; title: string }) => (
+  <div>
+    <p className="text-xs uppercase tracking-widest text-muted">{eyebrow}</p>
+    <h2 className="font-serif text-3xl mt-2">{title}</h2>
+  </div>
+);
