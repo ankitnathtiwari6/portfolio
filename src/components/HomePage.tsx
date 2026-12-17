@@ -122,7 +122,7 @@ const PROJECTS: Project[] = [
     kicker: "Client delivery",
     title: "Voice agents for client businesses",
     summary:
-      "Working directly with each client, from understanding their call workflow to go-live and fixes after launch: appointment booking, builders and customer support.",
+      "Independent projects. Working directly with each client, from understanding their call workflow to go-live and fixes after launch: appointment booking, builders and customer support.",
     points: [
       "Outbound AI voice counsellor for an MBBS-abroad admissions firm that calls and follows up with prospects.",
       "Service-desk agent that answers support calls, looks up the caller's records and books service slots. Added guards after the model chained tool calls and picked slots before the caller did.",
@@ -151,30 +151,47 @@ const APPROACH = [
   },
 ];
 
-const EXPERIENCE = [
+type Job = { role: string; org: string; dates: string; intro: string; points: string[] };
+
+const EXPERIENCE: Job[] = [
   {
     role: "Software Engineer",
     org: "Wing Assistant (M32 Labs)",
     dates: "Mar 2025 – Present",
-    body: "Own the AI features of the recruiting platform the talent acquisition team uses every day: the recruiter search agent, the AI voice interviewer and the data pipelines behind them. Work directly with recruiters, the chief of staff and client success, shipping in small PRs through CI and review.",
-  },
-  {
-    role: "Client voice agent projects",
-    org: "",
-    dates: "Alongside",
-    body: "Voice agents taken from discovery to go-live for client businesses: admissions outreach, appointment booking and customer support.",
+    intro:
+      "Own the AI features of the recruiting platform the talent acquisition team uses every day to staff client roles, from working out the problem with recruiters to shipping, measuring and running it in production.",
+    points: [
+      "Built Agentic Search: an LLM planner that turns a brief or job requisition into a typed scorecard, code-enforced hard filters over hybrid keyword and vector retrieval, and an optional LLM judge that quotes evidence from each CV. Now used by most of the talent acquisition team.",
+      "Added a chat agent that refines a search one action per turn with restorable versions, tested with scripted 15-turn conversations that check state after every turn.",
+      "Set up the evals: 100 hand-labelled searches with a blind LLM grader (98% good in the top 10, against 92% for Boolean and 60% for vector-only), ranking research that found the weak stage, and open-weight model and embedding benchmarks on production data.",
+      "Rebuilt free-text search to follow a recruiter's Boolean logic from a written spec with acceptance tests; it passed all 95 checked searches in a 103-search production eval.",
+      "Built the live voice-to-voice AI interviewer (Python LiveKit agent, Node API, React client) and moved it from a single Docker server to Kubernetes for bulk invites: one process per interview, memory caps, autoscaling and graceful shutdown.",
+      "Traced and fixed production failures across infrastructure, model and framework, delivery, data and media, from OOM kills and cut-off questions to failed Safari uploads and slow-starting recordings.",
+      "Used an LLM to extract answers and pay from interview transcripts into candidate profiles, with an audit and sanity caps after it misread lakhs and local currency as USD.",
+      "Fixed a sync that overwrote newer webhook data with stale snapshots: measured whether webhooks alone could replace it, added source-of-truth rules and regenerated the affected AI summaries.",
+    ],
   },
   {
     role: "Full Stack Developer",
     org: "Pesto Tech",
     dates: "Feb 2022 – Nov 2024",
-    body: "Built a spoken AI interview (Deepgram and Whisper, end-of-speech detection, LLM-chosen questions, GPT-4o scoring), an AI recruiter for hiring partners that cut time-to-hire by over 50%, and LLM résumé parsing that cut onboarding time by 80%.",
+    intro:
+      "Pesto trains remote developers and places them with hiring partners. Second-largest contributor to its main platform, with portals for developers, mentors, hiring partners and operations.",
+    points: [
+      "Built a spoken AI interview on my own: candidates answer aloud in the browser over WebRTC, Deepgram and Whisper transcribe them, the system detects when they have finished speaking, an LLM chooses the next question, and GPT-4o scores the whole interview.",
+      "Built AI video and coding interviews: in-browser editors for 7 languages, chunked screen-recording uploads, cheating signals such as tab switching, and booking with the least busy mentor. Monthly interview capacity went from 100 to thousands.",
+      "Built an AI recruiter for hiring partners: a job shared as a link, text or PDF is extracted by an LLM, moved through stages, matched to developers with semantic search (Pinecone), and given interview questions, outreach emails and calendar scheduling. Time-to-hire fell by over 50%.",
+      "Turned uploaded résumés into complete developer profiles with OpenAI function calling, cutting onboarding time by 80% and tripling signups.",
+      "Built the learning platform and mentor portal: live classes in a customised 100ms classroom, AI review of students' GitHub projects into PDF reports, and automated scheduling that cut mentor admin work by 80%.",
+    ],
   },
   {
     role: "Earlier",
     org: "",
     dates: "2015 – 2021",
-    body: "Software Engineer at Indus OS (acquired by PhonePe), Full Stack Developer at Newsbird, and engineering roles in highways and GIS. B.Tech, NIT Patna.",
+    intro:
+      "Software Engineer at Indus OS (acquired by PhonePe), working on the Indus Appstore developer console. Full Stack Developer at Newsbird (React, Node.js, MongoDB, AWS). Before that, engineering roles in highways and GIS. B.Tech, NIT Patna.",
+    points: [],
   },
 ];
 
@@ -238,8 +255,8 @@ export const Home = () => {
             {[
               ["7+ years", "in software"],
               ["98%", "top-10 precision, Agentic Search"],
-              ["~450k", "résumés searched"],
-              ["40", "concurrent voice interviews"],
+              ["Millions", "of résumés processed"],
+              ["100", "concurrent voice interviews"],
             ].map(([v, l]) => (
               <div key={l}>
                 <dt className="font-serif text-2xl">{v}</dt>
@@ -302,14 +319,23 @@ export const Home = () => {
           <SectionTitle eyebrow="Experience" title="Where I've done it" />
           <div className="mt-10 divide-y divide-rule">
             {EXPERIENCE.map((e) => (
-              <div key={e.role + e.org} className="py-6 first:pt-0 grid sm:grid-cols-[180px_1fr] gap-x-10 gap-y-1">
+              <div key={e.role + e.org} className="py-8 first:pt-0 grid sm:grid-cols-[180px_1fr] gap-x-10 gap-y-1">
                 <p className="text-sm text-muted pt-1">{e.dates}</p>
                 <div>
                   <h3 className="font-serif text-xl">
                     {e.role}
                     {e.org && <span className="text-muted">, {e.org}</span>}
                   </h3>
-                  <p className="mt-2 text-muted leading-relaxed text-[15px]">{e.body}</p>
+                  <p className="mt-2 text-muted leading-relaxed text-[15px]">{e.intro}</p>
+                  {e.points.length > 0 && (
+                    <ul className="mt-4 space-y-2.5">
+                      {e.points.map((pt) => (
+                        <li key={pt} className="pl-4 relative leading-relaxed text-[15px] before:content-[''] before:absolute before:left-0 before:top-[0.7em] before:w-1.5 before:h-px before:bg-ink/50">
+                          {pt}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
                 </div>
               </div>
             ))}
