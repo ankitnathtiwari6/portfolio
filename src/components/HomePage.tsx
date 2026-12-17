@@ -110,12 +110,12 @@ const PROJECTS: Project[] = [
     summary:
       "An interviewer that adapts its follow-up questions to each answer, built on a Python LiveKit agent, a Node API and a React client, with a sub-500 ms latency target.",
     points: [
-      "Sized for bulk invites: 1,500+ invites and 400–500 interviews a day.",
-      "Moved from a single Docker server to Kubernetes: one process per interview, memory caps, autoscaling on worker load and graceful shutdown. Load-tested at expected peak concurrency before launch.",
+      "Sized for bulk invites: 1,500+ invites and 400–500 interviews a day, about 40 at once at peak.",
+      "Moved from a single Docker server to Kubernetes: one process per interview, memory caps, autoscaling on worker load and graceful shutdown. Load-tested at 100+ concurrent interviews, more than twice the planned peak.",
       "Interview answers and pay are pulled from hundreds of transcripts into profiles by an LLM; an audit caught lakhs and local currency read as USD, fixed with prompt changes and sanity caps.",
     ],
     metrics: [
-      { value: "1,500+", label: "invites a day, sized for" },
+      { value: "100+", label: "concurrent interviews, load-tested" },
       { value: "<500 ms", label: "voice latency target" },
     ],
     stack: "LiveKit Agents · WebRTC · Deepgram · Python · Node.js · Kubernetes",
@@ -277,9 +277,9 @@ export const Home = () => {
             {[
               ["7+ years", "in software"],
               ["98%", "top-10 precision, Agentic Search"],
-              ["1M+", "résumés processed across Wing and Pesto"],
-              ["10,000+", "AI interviews conducted across Wing and Pesto"],
-              ["100+", "concurrent voice interviews"],
+              ["1M+", "résumés processed with AI, across two companies"],
+              ["10,000+", "interviews run by AI interviewers I built, across two companies"],
+              ["100+", "concurrent voice interviews, load-tested"],
             ].map(([v, l]) => (
               <div key={l}>
                 <dt className="font-serif text-2xl">{v}</dt>
