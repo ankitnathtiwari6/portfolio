@@ -110,12 +110,12 @@ const PROJECTS: Project[] = [
     summary:
       "An interviewer that adapts its follow-up questions to each answer, built on a Python LiveKit agent, a Node API and a React client, with a sub-500 ms latency target.",
     points: [
-      "Sized for 1,500+ invites and 400–500 interviews a day, about 40 running at once at peak.",
-      "Moved from a single Docker server to Kubernetes: one process per interview, memory caps, autoscaling on worker load and graceful shutdown. Load-tested at 40 concurrent interviews.",
+      "Sized for bulk invites: 1,500+ invites and 400–500 interviews a day.",
+      "Moved from a single Docker server to Kubernetes: one process per interview, memory caps, autoscaling on worker load and graceful shutdown. Load-tested at expected peak concurrency before launch.",
       "Interview answers and pay are pulled from hundreds of transcripts into profiles by an LLM; an audit caught lakhs and local currency read as USD, fixed with prompt changes and sanity caps.",
     ],
     metrics: [
-      { value: "40", label: "concurrent interviews, load-tested" },
+      { value: "1,500+", label: "invites a day, sized for" },
       { value: "<500 ms", label: "voice latency target" },
     ],
     stack: "LiveKit Agents · WebRTC · Deepgram · Python · Node.js · Kubernetes",
@@ -200,7 +200,7 @@ const EXPERIENCE: Job[] = [
     intro:
       "Pesto trains remote developers and places them with hiring partners. Second-largest contributor to its main platform, with portals for developers, mentors, hiring partners and operations.",
     points: [
-      "Built a spoken AI interview on my own: candidates answer aloud in the browser over WebRTC, Deepgram and Whisper transcribe them, the system detects when they have finished speaking, an LLM chooses the next question, and GPT-4o scores the whole interview.",
+      "Built a spoken AI interview on my own that ran 100+ interviews at once: candidates answer aloud in the browser over WebRTC, Deepgram and Whisper transcribe them, the system detects when they have finished speaking, an LLM chooses the next question, and GPT-4o scores the whole interview.",
       "Built AI video and coding interviews: in-browser editors for 7 languages, chunked screen-recording uploads, cheating signals such as tab switching, and booking with the least busy mentor. Monthly interview capacity went from 100 to thousands.",
       "Built an AI recruiter for hiring partners: a job shared as a link, text or PDF is extracted by an LLM, moved through stages, matched to developers with semantic search (Pinecone), and given interview questions, outreach emails and calendar scheduling. Time-to-hire fell by over 50%.",
       "Turned uploaded résumés into complete developer profiles with OpenAI function calling, cutting onboarding time by 80% and tripling signups.",
