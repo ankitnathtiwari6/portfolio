@@ -193,11 +193,38 @@ const EXPERIENCE: Job[] = [
     ],
   },
   {
-    role: "Earlier",
+    role: "Software Engineer",
+    org: "Indus OS (acquired by PhonePe)",
+    dates: "Sep 2021 – Feb 2022",
+    intro: "Built APK upload in the Indus Appstore developer console and integrated the CMS portal.",
+    points: [],
+  },
+  {
+    role: "Full Stack Developer",
+    org: "Newsbird",
+    dates: "Sep 2019 – Aug 2021",
+    intro: "Built web applications with React, Node.js, MongoDB, nginx and AWS.",
+    points: [],
+  },
+  {
+    role: "Graduate Engineer",
+    org: "Indian Highways Management Company Ltd. (IHMCL)",
+    dates: "2016 – 2018",
+    intro: "",
+    points: [],
+  },
+  {
+    role: "GIS Engineer",
+    org: "Capricot Technologies",
+    dates: "2015 – 2016",
+    intro: "Built the RIICO GIS (Rajdhara) application for Rajasthan state agencies.",
+    points: [],
+  },
+  {
+    role: "Education",
     org: "",
-    dates: "2015 – 2021",
-    intro:
-      "Software Engineer at Indus OS (acquired by PhonePe), working on the Indus Appstore developer console. Full Stack Developer at Newsbird (React, Node.js, MongoDB, AWS). Before that, engineering roles in highways and GIS. B.Tech, NIT Patna.",
+    dates: "2010 – 2014",
+    intro: "B.Tech, Civil Engineering, National Institute of Technology, Patna (CGPA 8.18/10).",
     points: [],
   },
 ];
@@ -334,7 +361,7 @@ export const Home = () => {
                     {e.role}
                     {e.org && <span className="text-muted">, {e.org}</span>}
                   </h3>
-                  <p className="mt-2 text-muted leading-relaxed text-[15px]">{e.intro}</p>
+                  {e.intro && <p className="mt-2 text-muted leading-relaxed text-[15px]">{e.intro}</p>}
                   {e.points.length > 0 && (
                     <ul className="mt-4 space-y-2.5">
                       {e.points.map((pt) => (
