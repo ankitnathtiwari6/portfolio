@@ -43,6 +43,7 @@ const PROJECTS: Project[] = [
       "An LLM planner turns a brief or job requisition into an editable scorecard. It emits typed JSON and never writes database queries itself.",
       "Code applies must-have rules as hard filters across keyword (BM25) and vector search; an optional LLM judge reads the top CVs and quotes the evidence for each one.",
       "A chat agent refines the search one action per turn, with every result saved as a version the recruiter can restore. Scripted 15-turn conversations that check state after each turn caught the model claiming changes it never made.",
+      "The same agent powers AI Suggestions on every job requisition: it reads the requisition, the client success notes, the comment thread and attached screenshots, builds the search by itself, and keeps one cached list for all recruiters that refreshes in the background.",
     ],
     metrics: [
       { value: "98%", label: "good results in top 10" },
@@ -68,6 +69,25 @@ const PROJECTS: Project[] = [
       { value: "300 / 300", label: "results meeting the spec" },
     ],
     stack: "Blind LLM grading · precision@k · recall@k · rank correlation",
+  },
+  {
+    kicker: "Agent · Evals · Governance",
+    title: "Shortlist quality agent",
+    summary:
+      "Recruiters were sometimes sending weak candidates to clients. Every candidate moved toward a client now gets an explainable AI quality score, and a weak score needs a written reason before the move goes through.",
+    points: [
+      "Builds a rubric for each requisition from the Agentic Search scorecard and client context, including past client rejections from the account notes. The model rates each row 0–5 against written anchors and must quote the CV word for word; code computes the 0–100 total and applies caps when a key requirement is missing.",
+      "Calibrated on 447 candidates that recruiters had already sent to clients, 186 of whom the client picked. Client picks barely separated on CV evidence (AUC 0.57), and on all 30 cards where the score contradicted the client's choice, a larger reviewer model sided with the score. So client selection was dropped as the label, and score bands were set on the model's own scale instead of a fixed line that would have flagged 93% of cards.",
+      "Chose an open-weight model (GLM) by eval: on 60 cards reviewed by a larger model it matched the reviewer's ranking (Spearman 0.94) and its pass/fail call on 57 of 60.",
+      "Runs as a background worker that scores cards as they move, re-checks only when the evidence changes, caps model calls per hour, and fails open if it cannot score. A settings switch turns it off, to badges only, or to the full gate.",
+    ],
+    metrics: [
+      { value: "0.94", label: "rank agreement with reviewer model" },
+      { value: "57 / 60", label: "pass/fail agreement" },
+      { value: "447", label: "client-shared candidates in calibration" },
+      { value: "~$0.001", label: "per score" },
+    ],
+    stack: "GLM (open-weight) · rubric with quoted evidence · Node.js worker · MongoDB",
   },
   {
     kicker: "Benchmarks · Open-weight models",
@@ -135,7 +155,7 @@ const PROJECTS: Project[] = [
 const APPROACH = [
   {
     title: "Governance and guardrails",
-    body: "Models propose, code decides. Plans come back as typed JSON, hard rules are enforced in code, tool calls are guarded, outputs get sanity caps, and LLM spend has cost limits. When two data sources disagree, there is a written rule for which one wins.",
+    body: "Models propose, code decides. Plans come back as typed JSON, hard rules are enforced in code, tool calls are guarded, outputs get sanity caps, and LLM spend has cost limits. Where a person must stay in the loop, the system asks for a written reason instead of silently blocking, and every AI score shows the evidence behind it.",
   },
   {
     title: "Evals before opinions",
@@ -164,6 +184,8 @@ const EXPERIENCE: Job[] = [
       "Built Agentic Search: an LLM planner that turns a brief or job requisition into a typed scorecard, code-enforced hard filters over hybrid keyword and vector retrieval, and an optional LLM judge that quotes evidence from each CV. Now used by most of the talent acquisition team.",
       "Added a chat agent that refines a search one action per turn with restorable versions, tested with scripted 15-turn conversations that check state after every turn.",
       "Set up the evals: 100 hand-labelled searches with a blind LLM grader (98% good in the top 10, against 92% for Boolean and 60% for vector-only), ranking research that found the weak stage, and open-weight model and embedding benchmarks on production data.",
+      "Built a shortlist quality agent that scores every candidate moved toward a client against a per-requisition rubric with quoted CV evidence; weak scores need a written reason. Calibrated on 447 client-shared candidates and checked against a larger reviewer model (Spearman 0.94).",
+      "Extended Agentic Search to AI Suggestions on every requisition, built automatically from the requisition, client notes, comments and screenshots.",
       "Rebuilt free-text search to follow a recruiter's Boolean logic from a written spec with acceptance tests; it passed all 95 checked searches in a 103-search production eval.",
       "Built the live voice-to-voice AI interviewer (Python LiveKit agent, Node API, React client) and moved it from a single Docker server to Kubernetes for bulk invites: one process per interview, memory caps, autoscaling and graceful shutdown.",
       "Traced and fixed production failures across infrastructure, model and framework, delivery, data and media, from OOM kills and cut-off questions to failed Safari uploads and slow-starting recordings.",
